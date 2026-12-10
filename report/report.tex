@@ -1,0 +1,114 @@
+\documentclass[12pt,a4paper,twocolumn]{article}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{hyperref}
+
+% Page Layout
+\geometry{margin=0.75in}
+\setlength{\parskip}{0.8em}
+\setlength{\columnsep}{0.25in}
+\graphicspath{{figures/}}
+
+% Code Listing Style
+\lstset{
+    basicstyle=\ttfamily\footnotesize,
+    frame=single,
+    breaklines=true,
+    captionpos=b
+}
+
+% Title Page Info
+\title{ADMM for Image Restoration with Total-Variation Regularization}
+\author{Group 02: Bat\i{}n \"Ozba\c{s}, Name2, Name3, Name4, Name5}
+\date{\today}
+
+\begin{document}
+
+\twocolumn[
+  \begin{@twocolumnfalse}
+    \maketitle
+    \begin{abstract}
+      % Member 5 -- write last, 150--200 words: objective, method, data, main numbers.
+      Summarize the project's objective, methods, and results (150--200 words).
+    \end{abstract}
+    \vspace{1.5em}
+  \end{@twocolumnfalse}
+]
+
+% =====================================================================
+\section{Introduction}
+% Member 5 -- problem, motivation, real-life applications (medical imaging,
+% astronomy, low-light photography), why TV keeps edges, short literature
+% background: ROF model, ADMM, split Bregman, Chambolle's algorithm.
+Image denoising with total-variation regularization goes back to the
+Rudin--Osher--Fatemi model~\cite{rudin1992}. ADMM~\cite{boyd2011} and the
+closely related split Bregman method~\cite{goldstein2009} solve it efficiently.
+
+% =====================================================================
+\section{Methodology}
+% Member 1 -- objective function, decision variables, constraints,
+% ADMM derivation, assumptions, advantages, limitations, stopping criterion.
+We solve the anisotropic TV denoising problem
+\begin{equation}
+    \min_{u}\; \tfrac{1}{2}\|u-f\|_2^2 + \lambda \|Du\|_1 ,
+\end{equation}
+where $f$ is the noisy image, $u$ the restored image and $D$ the
+forward-difference operator. Introducing $z = Du$ and the scaled dual
+variable $w$, the ADMM iterations are
+\begin{align}
+    u^{k+1} &= (I+\rho D^{T}D)^{-1}\big(f+\rho D^{T}(z^{k}-w^{k})\big),\\
+    z^{k+1} &= \operatorname{shrink}\big(Du^{k+1}+w^{k},\, \lambda/\rho\big),\\
+    w^{k+1} &= w^{k} + Du^{k+1} - z^{k+1}.
+\end{align}
+
+% =====================================================================
+\section{Data and Implementation}
+% Member 2 -- phantom design, noise model and levels, seeds, library
+% functions, parameter settings (copy CONFIG), short code listing.
+\begin{lstlisting}[language=Python, caption=Key Python Code]
+# TODO: short excerpt of src/admm_tv.py (u-update via FFT)
+\end{lstlisting}
+
+% =====================================================================
+\section{Results and Discussion}
+% Member 4 -- E1 table (PSNR/SSIM), image grids, residual curves,
+% PSNR vs lambda, rho sensitivity. Member 3 -- comparison paragraph and
+% limitations (oracle tuning, periodic boundary, staircasing, synthetic data).
+% Required: 2--3 screenshots of program output.
+%
+% \begin{figure}[t]
+%   \centering
+%   \includegraphics[width=\columnwidth]{e1_grid_sigma010.png}
+%   \caption{Clean, noisy, Gaussian and ADMM-TV results for $\sigma=0.10$.}
+%   \label{fig:grid}
+% \end{figure}
+Present findings with graphs or screenshots.
+
+% =====================================================================
+\section{Conclusion}
+% Member 5 -- key outcomes and future improvements (isotropic TV,
+% adaptive rho, real images, non-Gaussian noise, deblurring).
+Summarize key outcomes and suggest future improvements.
+
+% =====================================================================
+\section*{Individual Contributions}
+% Each member writes 1--2 sentences about their own work.
+\begin{itemize}
+    \item \textbf{Bat\i{}n \"Ozba\c{s}:} team lead, repository set-up and reviews,
+          ADMM solver (\texttt{src/admm\_tv.py}), Methodology section.
+    \item \textbf{Name2:} data generation and experiment runner, Data and Implementation section.
+    \item \textbf{Name3:} baselines and metrics, presentation slides, comparison and limitations.
+    \item \textbf{Name4:} figures and results analysis, Results and Discussion section.
+    \item \textbf{Name5:} literature review, README, report editing, Introduction and Conclusion.
+\end{itemize}
+
+% =====================================================================
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}
