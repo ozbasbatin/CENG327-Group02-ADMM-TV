@@ -41,13 +41,39 @@
 ]
 
 % =====================================================================
+
 \section{Introduction}
-% Member 5 -- problem, motivation, real-life applications (medical imaging,
-% astronomy, low-light photography), why TV keeps edges, short literature
-% background: ROF model, ADMM, split Bregman, Chambolle's algorithm.
-Image denoising with total-variation regularization goes back to the
-Rudin--Osher--Fatemi model~\cite{rudin1992}. ADMM~\cite{boyd2011} and the
-closely related split Bregman method~\cite{goldstein2009} solve it efficiently.
+
+Images are widely used in many fields, such as medical imaging,
+astronomy, photography and computer vision. However, images can
+contain unwanted noise due to camera sensors, poor lighting or
+transmission problems. Noise reduces image quality and can make
+important details difficult to see.
+
+Image denoising is the process of removing unwanted noise from
+an image while preserving its important information. A simple
+filter can reduce noise, but it may also remove important image
+details and edges. Therefore, more advanced mathematical methods
+are useful for this problem.
+
+One important approach is Total Variation (TV) regularization.
+The Rudin--Osher--Fatemi (ROF) model introduced a TV-based
+approach for image denoising \cite{rudin1992}. This method
+reduces unnecessary variations in an image while trying to
+preserve important edges. TV minimization has also been studied
+in other numerical algorithms \cite{chambolle2004}.
+
+In this project, we use the Alternating Direction Method of
+Multipliers (ADMM) to solve a TV-based image restoration problem.
+ADMM divides an optimization problem into smaller steps that
+can be solved iteratively \cite{boyd2011}. The Split Bregman
+method is also closely related to this approach
+\cite{goldstein2009}.
+
+The main goal of this project is to restore noisy images using
+ADMM with Total Variation regularization. We evaluate the
+restored images using quantitative metrics and compare the
+results with simpler image denoising methods.
 
 % =====================================================================
 \section{Methodology}
