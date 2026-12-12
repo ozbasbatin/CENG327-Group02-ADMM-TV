@@ -10,26 +10,36 @@ import numpy as np
 
 
 def make_phantom(n: int = 128) -> np.ndarray:
-    """Return an (n, n) piecewise-constant phantom with values in [0, 1].
+    """Return an (n, n) piecewise-constant phantom with values in [0, 1]."""
+    img = np.zeros((n, n), dtype=np.float64)
+    y, x = np.ogrid[-1.0 : 1.0 : n * 1j, -1.0 : 1.0 : n * 1j]
 
-    Requirements (checked by tests/test_contract.py):
-      * dtype float64, shape (n, n), min >= 0, max <= 1
-      * piecewise constant: only a few distinct intensity levels (<= 10)
-      * background 0 near the image border (keeps periodic-boundary
-        artefacts of the FFT solver away from the objects)
+    # Outer ellipse (kept away from borders so border pixels remain 0.0)
+    outer = (x / 0.72) ** 2 + (y / 0.85) ** 2 <= 1.0
+    img[outer] = 0.30
 
-    Ideas: ellipses, rectangles and discs with different intensities.
-    If you use an external phantom (e.g. skimage.data.shepp_logan_phantom),
-    cite it in the report and in the README.
-    """
-    raise NotImplementedError("Member 2: implement make_phantom")
+    # Inner cavity ellipse
+    inner = (x / 0.60) ** 2 + (y / 0.72) ** 2 <= 1.0
+    img[inner] = 0.60
+
+    # Left high-intensity disc
+    left_disc = (x + 0.25) ** 2 + (y + 0.10) ** 2 <= 0.16**2
+    img[left_disc] = 0.85
+
+    # Right medium-intensity disc
+    right_disc = (x - 0.25) ** 2 + (y + 0.10) ** 2 <= 0.14**2
+    img[right_disc] = 0.45
+
+    # Bottom high-contrast small rectangle
+    rect = (np.abs(x) <= 0.18) & (y >= 0.22) & (y <= 0.42)
+    img[rect] = 1.0
+
+    return img
 
 
 def add_gaussian_noise(img: np.ndarray, sigma: float, seed: int) -> np.ndarray:
-    """Return img + N(0, sigma^2) i.i.d. noise, generated with np.random.default_rng(seed).
-
-    * The same (img, sigma, seed) must always give the same output.
-    * Do not clip to [0, 1]: the data term 0.5*||u - f||^2 assumes pure
-      Gaussian noise. Mention this choice in the report.
-    """
-    raise NotImplementedError("Member 2: implement add_gaussian_noise")
+    """Return img + N(0, sigma^2) i.i.d. noise, generated with np.random.default_rng(seed)."""
+    rng = np.random.default_rng(seed)
+    base = np.asarray(img, dtype=np.float64)
+    noise = rng.normal(loc=0.0, scale=sigma, size=base.shape)
+    return base + noise
