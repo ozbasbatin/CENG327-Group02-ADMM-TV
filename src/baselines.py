@@ -17,6 +17,10 @@ from __future__ import annotations
 from typing import Sequence
 
 import numpy as np
+from scipy.ndimage import gaussian_filter
+from skimage.restoration import denoise_tv_chambolle
+
+from src import metrics
 
 
 def gaussian_denoise(f: np.ndarray, sigma: float) -> np.ndarray:
@@ -24,14 +28,25 @@ def gaussian_denoise(f: np.ndarray, sigma: float) -> np.ndarray:
 
     sigma = 0 must return f unchanged.
     """
-    raise NotImplementedError("Member 3: implement gaussian_denoise")
+    f = np.asarray(f, dtype=np.float64)
+    if sigma == 0:
+        return f.copy()
+    return gaussian_filter(f, sigma)
 
 
 def tune_gaussian(
     f: np.ndarray, clean: np.ndarray, sigmas: Sequence[float]
 ) -> tuple[np.ndarray, float]:
     """Try every sigma in `sigmas`, return (best_image, best_sigma) by PSNR against `clean`."""
-    raise NotImplementedError("Member 3: implement tune_gaussian")
+    if len(sigmas) == 0:
+        raise ValueError("sigmas must not be empty")
+    best_img, best_sigma, best_psnr = None, None, -np.inf
+    for sigma in sigmas:
+        img = gaussian_denoise(f, sigma)
+        score = metrics.psnr(clean, img)
+        if score > best_psnr:
+            best_img, best_sigma, best_psnr = img, float(sigma), score
+    return best_img, best_sigma
 
 
 def tv_chambolle_reference(f: np.ndarray, weight: float) -> np.ndarray:
@@ -40,4 +55,4 @@ def tv_chambolle_reference(f: np.ndarray, weight: float) -> np.ndarray:
     Useful as a sanity check that our ADMM result is in the same quality range.
     Its `weight` is not on the same scale as our `lam`, so tune it separately.
     """
-    raise NotImplementedError("Member 3: implement tv_chambolle_reference (optional)")
+    return denoise_tv_chambolle(np.asarray(f, dtype=np.float64), weight=weight)
