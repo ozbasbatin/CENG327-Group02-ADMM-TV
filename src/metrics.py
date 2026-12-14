@@ -10,6 +10,7 @@ Run the contract tests for this module with:   pytest -k metrics
 from __future__ import annotations
 
 import numpy as np
+from skimage.metrics import peak_signal_noise_ratio, structural_similarity
 
 
 def psnr(clean: np.ndarray, est: np.ndarray) -> float:
@@ -17,7 +18,7 @@ def psnr(clean: np.ndarray, est: np.ndarray) -> float:
 
     skimage.metrics.peak_signal_noise_ratio(clean, est, data_range=1.0)
     """
-    raise NotImplementedError("Member 3: implement psnr")
+    return float(peak_signal_noise_ratio(clean, est, data_range=1.0))
 
 
 def ssim(clean: np.ndarray, est: np.ndarray) -> float:
@@ -25,4 +26,4 @@ def ssim(clean: np.ndarray, est: np.ndarray) -> float:
 
     skimage.metrics.structural_similarity(clean, est, data_range=1.0)
     """
-    raise NotImplementedError("Member 3: implement ssim")
+    return float(structural_similarity(clean, est, data_range=1.0))
