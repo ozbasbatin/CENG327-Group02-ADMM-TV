@@ -3,7 +3,7 @@
 ## 1. One-time setup
 
 ```bash
-git clone https://github.com/<owner>/CENG327-Group02-ADMM-TV.git
+git clone https://github.com/ozbasbatin/CENG327-Group02-ADMM-TV.git
 cd CENG327-Group02-ADMM-TV
 git config user.name  "Your Name"
 git config user.email "the-email-of-your-github-account@example.com"
