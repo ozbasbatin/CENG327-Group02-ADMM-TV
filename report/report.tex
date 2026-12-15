@@ -13,6 +13,7 @@
 \setlength{\parskip}{0.8em}
 \setlength{\columnsep}{0.25in}
 \graphicspath{{figures/}}
+\hypersetup{hidelinks}
 
 % Code Listing Style
 \lstset{
@@ -216,8 +217,10 @@ log-likelihood of exactly this Gaussian model, and clipping would bias
 the noise.
 
 \subsection{Implementation}
-The application is written in Python~3.13 with NumPy, SciPy,
-scikit-image \cite{vanderwalt2014skimage} and Matplotlib, and is split
+The application is written in Python~3.13 with NumPy
+\cite{harris2020numpy}, SciPy \cite{virtanen2020scipy}, scikit-image
+\cite{vanderwalt2014skimage} and Matplotlib \cite{hunter2007matplotlib},
+and is split
 into small modules:
 \begin{itemize}
     \item \texttt{admm\_tv.py}: the ADMM-TV solver of
@@ -365,7 +368,7 @@ and $\lambda^* = 0.20$ for $\sigma = 0.20$).
   \label{fig:lambda_sweep}
 \end{figure}
 
-\subsection{Penalty Parameter $\rho$ Sensitivity (E3)}
+\subsection{Penalty Parameter \texorpdfstring{$\rho$}{rho} Sensitivity (E3)}
 Because the TV objective is convex, the ADMM penalty parameter $\rho > 0$ does
 not change the global minimizer, but it strongly affects convergence speed by
 balancing primal and dual residuals. Fixing $\sigma = 0.10$ and
@@ -503,6 +506,20 @@ remains an FFT solve.
     \item \textbf{Ali Se\c{c}im:} literature review, Introduction and
           bibliography.
 \end{itemize}
+
+% Commit-history evidence: save a screenshot of GitHub's commit list or
+% Insights -> Contributors page as report/figures/commit_history.png
+\IfFileExists{figures/commit_history.png}{%
+Figure~\ref{fig:commits} shows the commit history of the group's GitHub
+repository.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{commit_history.png}
+  \caption{Commit history of the project repository.}
+  \label{fig:commits}
+\end{figure}
+}{}
 
 % =====================================================================
 \bibliographystyle{unsrt}
