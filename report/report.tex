@@ -24,7 +24,7 @@
 
 % Title Page Info
 \title{ADMM for Image Restoration with Total-Variation Regularization}
-\author{Group 02: Bat\i{}n \"Ozba\c{s}, Name2, Name3, Name4, Name5}
+\author{Group 02: Bat\i{}n \"Ozba\c{s}, Name2, Name3, Yusuf Y\"ucel, Name5}
 \date{\today}
 
 \begin{document}
@@ -103,17 +103,125 @@ variable $w$, the ADMM iterations are
 % =====================================================================
 \section{Results and Discussion}
 % Member 4 -- E1 table (PSNR/SSIM), image grids, residual curves,
-% PSNR vs lambda, rho sensitivity. Member 3 -- comparison paragraph and
-% limitations (oracle tuning, periodic boundary, staircasing, synthetic data).
-% Required: 2--3 screenshots of program output.
-%
-% \begin{figure}[t]
-%   \centering
-%   \includegraphics[width=\columnwidth]{e1_grid_sigma010.png}
-%   \caption{Clean, noisy, Gaussian and ADMM-TV results for $\sigma=0.10$.}
-%   \label{fig:grid}
-% \end{figure}
-Present findings with graphs or screenshots.
+% PSNR vs lambda, rho sensitivity.
+We evaluate ADMM-TV on the $128 \times 128$ synthetic piecewise-constant phantom
+under additive Gaussian noise at $\sigma \in \{0.05, 0.10, 0.20\}$ (seed $0$,
+default $\rho = 2.0$, $\text{max\_iter} = 300$, $\text{tol} = 10^{-4}$).
+
+\subsection{Main Restoration Comparison (E1)}
+Table~\ref{tab:e1} summarizes the quantitative performance of the unprocessed
+noisy input, PSNR-tuned Gaussian filtering, and PSNR-tuned ADMM-TV across all
+three noise levels. ADMM-TV consistently outperforms Gaussian filtering in both
+PSNR and SSIM: at $\sigma = 0.05$ it achieves $39.57\text{ dB}$ and
+$\text{SSIM} = 0.966$ ($+9.21\text{ dB}$ over Gaussian); at $\sigma = 0.10$ it
+achieves $33.73\text{ dB}$ and $\text{SSIM} = 0.905$ ($+6.05\text{ dB}$); and at
+$\sigma = 0.20$ it reaches $28.94\text{ dB}$ and $\text{SSIM} = 0.783$
+($+3.38\text{ dB}$). Relative to the noisy input, ADMM-TV yields gains of
+$13.5\text{--}14.9\text{ dB}$ across all noise regimes while converging within
+$48\text{--}76$ iterations (under $0.75\text{ s}$ per solve).
+
+\begin{table*}[t]
+\centering
+\caption{Experiment E1: Quantitative comparison on the $128\times 128$ phantom (seed $0$, $\rho=2.0$, $\text{tol}=10^{-4}$).}
+\label{tab:e1}
+\begin{tabular}{ccccccc}
+\hline
+Noise $\sigma$ & Method & Best Param & PSNR [dB] & SSIM & Iters & Time [s] \\
+\hline
+0.05 & Noisy    & --              & 26.05 & 0.474 & -- & --     \\
+0.05 & Gaussian & $\sigma_g=0.70$ & 30.37 & 0.711 & -- & 0.040  \\
+0.05 & ADMM-TV  & $\lambda=0.06$  & \textbf{39.57} & \textbf{0.966} & 48 & 0.412 \\
+\hline
+0.10 & Noisy    & --              & 20.03 & 0.289 & -- & --     \\
+0.10 & Gaussian & $\sigma_g=1.10$ & 27.68 & 0.591 & -- & 0.034  \\
+0.10 & ADMM-TV  & $\lambda=0.10$  & \textbf{33.73} & \textbf{0.905} & 48 & 0.408 \\
+\hline
+0.20 & Noisy    & --              & 14.01 & 0.146 & -- & --     \\
+0.20 & Gaussian & $\sigma_g=2.00$ & 25.57 & 0.514 & -- & 0.045  \\
+0.20 & ADMM-TV  & $\lambda=0.20$  & \textbf{28.94} & \textbf{0.783} & 76 & 0.701 \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{e1_grid_sigma010.png}
+  \caption{Visual comparison for $\sigma = 0.10$: ground-truth phantom, noisy input, tuned Gaussian filter ($\sigma_g = 1.1$), and ADMM-TV ($\lambda = 0.10$, $\rho = 2.0$). ADMM-TV removes noise in flat regions while preserving sharp object boundaries.}
+  \label{fig:grid_010}
+\end{figure*}
+
+Figure~\ref{fig:grid_010} illustrates the visual difference at $\sigma = 0.10$.
+Whereas the tuned Gaussian filter suppresses high-frequency noise at the cost
+of visibly blurring the ellipse borders, discs, and central rectangle, ADMM-TV
+recovers nearly flat interior regions with crisp step edges (analogous grids
+for $\sigma = 0.05$ and $\sigma = 0.20$ are saved in
+\texttt{results/figures/}). Figure~\ref{fig:res_010} shows the primal and dual
+residual decay for this run; both residuals decrease smoothly on a logarithmic
+scale and meet the stopping tolerance in $48$ iterations.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{e1_residuals_sigma010.png}
+  \caption{Primal and dual residual norms versus iteration for ADMM-TV at $\sigma = 0.10$, $\lambda = 0.10$, $\rho = 2.0$.}
+  \label{fig:res_010}
+\end{figure}
+
+\subsection{Regularization Weight Sweep (E2)}
+To examine sensitivity to the regularization weight $\lambda$, we swept
+$\lambda \in \{0.02, 0.04, 0.06, 0.08, 0.10, 0.15, 0.20, 0.30\}$ for each noise
+level. As shown in Figure~\ref{fig:lambda_sweep}, every noise level exhibits a
+unimodal PSNR curve (SSIM follows the same trend): small $\lambda$
+under-regularizes and leaves residual noise, whereas large $\lambda$
+over-smooths image contrast toward a constant image. Notably, the PSNR-optimal
+weight scales approximately linearly with the noise standard deviation
+($\lambda^* = 0.06$ for $\sigma = 0.05$, $\lambda^* = 0.10$ for $\sigma = 0.10$,
+and $\lambda^* = 0.20$ for $\sigma = 0.20$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{e2_psnr_vs_lambda.png}
+  \caption{PSNR versus regularization weight $\lambda$ across the three Gaussian noise levels ($\rho = 2.0$).}
+  \label{fig:lambda_sweep}
+\end{figure}
+
+\subsection{Penalty Parameter $\rho$ Sensitivity (E3)}
+Because the TV objective is convex, the ADMM penalty parameter $\rho > 0$ does
+not change the global minimizer, but it strongly affects convergence speed by
+balancing primal and dual residuals. Fixing $\sigma = 0.10$ and
+$\lambda = 0.10$, we tested $\rho \in \{0.5, 2.0, 8.0\}$
+(Table~\ref{tab:e3} and Figure~\ref{fig:rho_sens}). All three settings reach
+essentially identical final objective values ($105.73\text{--}105.85$) and image
+quality ($\text{PSNR} \approx 33.73\text{--}33.74\text{ dB}$,
+$\text{SSIM} \approx 0.904\text{--}0.910$). However, $\rho = 2.0$ balances both
+residuals and terminates in only $48$ iterations ($0.41\text{ s}$), whereas a
+small penalty ($\rho = 0.5$) slows primal residual decay ($173$ iterations) and
+a large penalty ($\rho = 8.0$) slows dual residual decay ($157$ iterations).
+
+\begin{table}[t]
+\centering
+\caption{Experiment E3: Sensitivity to $\rho$ at $\sigma=0.10$, $\lambda=0.10$ ($\text{tol}=10^{-4}$).}
+\label{tab:e3}
+\begin{tabular}{cccccc}
+\hline
+$\rho$ & Iters & $r_{\text{end}}$ & $s_{\text{end}}$ & Obj. & PSNR \\
+\hline
+0.5 & 173 & $1.80\times 10^{-2}$ & $1.10\times 10^{-3}$ & 105.85 & 33.73 \\
+2.0 & \textbf{48} & $1.58\times 10^{-2}$ & $1.27\times 10^{-2}$ & 105.84 & 33.73 \\
+8.0 & 157 & $4.57\times 10^{-4}$ & $1.26\times 10^{-2}$ & 105.73 & 33.74 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{e3_rho_sensitivity.png}
+  \caption{Experiment E3: Primal (left) and dual (right) residual convergence for $\rho \in \{0.5, 2, 8\}$ at $\sigma = 0.10$, $\lambda = 0.10$.}
+  \label{fig:rho_sens}
+\end{figure*}
+
+% Member 3 -- TODO: add comparison paragraph and limitations
+% (oracle tuning, periodic boundary, staircasing, synthetic data).
+% Required before final submission: 2--3 screenshots of program output.
 
 % =====================================================================
 \section{Conclusion}
@@ -129,7 +237,7 @@ Summarize key outcomes and suggest future improvements.
           ADMM solver (\texttt{src/admm\_tv.py}), Methodology section.
     \item \textbf{Name2:} data generation and experiment runner, Data and Implementation section.
     \item \textbf{Name3:} baselines and metrics, presentation slides, comparison and limitations.
-    \item \textbf{Name4:} figures and results analysis, Results and Discussion section.
+    \item \textbf{Yusuf Y\"ucel:} plotting module (\texttt{src/plots.py}), experiment figures and summary tables (\texttt{results/}), Results and Discussion section, and exam question Q4.
     \item \textbf{Name5:} literature review, README, report editing, Introduction and Conclusion.
 \end{itemize}
 
