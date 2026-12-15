@@ -102,8 +102,10 @@ run_experiments.py   experiment runner (E1–E3)
 tests/               pytest contract tests
 results/             generated tables and figures
 report/              LaTeX report, bibliography, figures
-presentation/        slides
+presentation/        slides (Group_2_Presentation.pptx)
 exam_questions.md    5 multiple-choice questions with answers
+Group_2_Report.pdf   compiled report
+Group_2_Commit_History.pdf   commit-history evidence
 ```
 
 ## Team
