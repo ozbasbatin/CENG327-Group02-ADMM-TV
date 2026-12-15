@@ -24,7 +24,7 @@
 
 % Title Page Info
 \title{ADMM for Image Restoration with Total-Variation Regularization}
-\author{Group 02: Bat\i{}n \"Ozba\c{s}, Name2, Name3, Yusuf Y\"ucel, Name5}
+\author{Group 02: Bat\i{}n \"Ozba\c{s}, Emre \"Ozdemir, Ahmet \.{I}pek, Yusuf Y\"ucel, Ali Se\c{c}im}
 \date{\today}
 
 \begin{document}
@@ -33,8 +33,24 @@
   \begin{@twocolumnfalse}
     \maketitle
     \begin{abstract}
-      % Member 5 -- write last, 150--200 words: objective, method, data, main numbers.
-      Summarize the project's objective, methods, and results (150--200 words).
+      Image denoising must remove noise without destroying the edges that carry
+      most of an image's information. This project studies total-variation (TV)
+      denoising, formulated as the convex but non-smooth Rudin--Osher--Fatemi
+      problem, and solves it with the Alternating Direction Method of Multipliers
+      (ADMM). Splitting the image gradient into an auxiliary variable turns every
+      ADMM iteration into three closed-form steps: a linear system solved exactly
+      with the 2-D FFT, an element-wise soft-thresholding, and a dual update. We
+      implement the solver in Python with NumPy and test it on a synthetic
+      $128\times128$ piecewise-constant phantom corrupted by Gaussian noise with
+      $\sigma\in\{0.05,0.10,0.20\}$. Against a PSNR-tuned Gaussian filter, ADMM-TV
+      improves PSNR by 9.2, 6.1 and 3.4~dB and raises SSIM from 0.71/0.59/0.51 to
+      0.97/0.90/0.78, while preserving sharp object boundaries. The solver meets
+      its stopping tolerance within 48--76 iterations, in under one second per
+      solve. A sweep of the regularization weight $\lambda$ shows the expected
+      trade-off between residual noise and over-smoothing, with the best
+      $\lambda$ growing with the noise level, and a sweep of the penalty
+      parameter $\rho$ confirms that $\rho$ changes only the convergence speed,
+      not the solution.
     \end{abstract}
     \vspace{1.5em}
   \end{@twocolumnfalse}
@@ -60,8 +76,10 @@ One important approach is Total Variation (TV) regularization.
 The Rudin--Osher--Fatemi (ROF) model introduced a TV-based
 approach for image denoising \cite{rudin1992}. This method
 reduces unnecessary variations in an image while trying to
-preserve important edges. TV minimization has also been studied
-in other numerical algorithms \cite{chambolle2004}.
+preserve important edges. Because TV penalizes the $\ell_1$ norm
+of the image gradient, it favors piecewise-constant images with
+sharp edges instead of blurring them. Chambolle later proposed an
+efficient dual algorithm for TV minimization \cite{chambolle2004}.
 
 In this project, we use the Alternating Direction Method of
 Multipliers (ADMM) to solve a TV-based image restoration problem.
@@ -71,39 +89,202 @@ method is also closely related to this approach
 \cite{goldstein2009}.
 
 The main goal of this project is to restore noisy images using
-ADMM with Total Variation regularization. We evaluate the
-restored images using quantitative metrics and compare the
-results with simpler image denoising methods.
+ADMM with Total Variation regularization. We measure quality with
+PSNR and SSIM \cite{wang2004ssim} and compare against Gaussian
+filtering. The rest of this report is organized as follows:
+Section~\ref{sec:method} derives the ADMM iterations,
+Section~\ref{sec:data} describes the data and the implementation,
+Section~\ref{sec:results} presents the results, and
+Section~\ref{sec:conclusion} concludes.
 
 % =====================================================================
 \section{Methodology}
-% Member 1 -- objective function, decision variables, constraints,
-% ADMM derivation, assumptions, advantages, limitations, stopping criterion.
-We solve the anisotropic TV denoising problem
+\label{sec:method}
+
+\subsection{Optimization Problem}
+We observe a noisy image $f = u_{\text{true}} + \eta$ of size
+$n_1\times n_2$, where $\eta$ is i.i.d.\ Gaussian noise. The restored
+image $u\in\mathbb{R}^{n_1\times n_2}$ is the decision variable
+($N = n_1 n_2 = 16384$ unknowns for $128\times128$ images) and solves the
+anisotropic TV (ROF) problem \cite{rudin1992}
 \begin{equation}
-    \min_{u}\; \tfrac{1}{2}\|u-f\|_2^2 + \lambda \|Du\|_1 ,
+    \min_{u}\; \tfrac{1}{2}\|u-f\|_2^2 + \lambda \|Du\|_1 .
+    \label{eq:rof}
 \end{equation}
-where $f$ is the noisy image, $u$ the restored image and $D$ the
-forward-difference operator. Introducing $z = Du$ and the scaled dual
-variable $w$, the ADMM iterations are
-\begin{align}
-    u^{k+1} &= (I+\rho D^{T}D)^{-1}\big(f+\rho D^{T}(z^{k}-w^{k})\big),\\
-    z^{k+1} &= \operatorname{shrink}\big(Du^{k+1}+w^{k},\, \lambda/\rho\big),\\
-    w^{k+1} &= w^{k} + Du^{k+1} - z^{k+1}.
-\end{align}
+The first term keeps $u$ close to the data, the second penalizes the
+image gradient, and $\lambda\ge0$ sets the balance between them. The
+operator $D$ stacks horizontal and vertical forward differences,
+\begin{equation*}
+    (Du)_{1,ij} = u_{i,j+1}-u_{ij},\quad (Du)_{2,ij} = u_{i+1,j}-u_{ij},
+\end{equation*}
+with periodic boundary conditions. The problem has no constraints and is
+convex, but the $\ell_1$ term is not differentiable wherever a gradient
+component is zero, so plain gradient descent is not applicable.
+
+\subsection{Variable Splitting and ADMM}
+ADMM \cite{boyd2011} separates the smooth and the non-smooth part by
+introducing an auxiliary variable $z = Du$:
+\begin{equation}
+    \min_{u,z}\; \tfrac{1}{2}\|u-f\|_2^2 + \lambda\|z\|_1
+    \quad\text{s.t.}\quad Du - z = 0 .
+\end{equation}
+With the scaled dual variable $w$ and penalty parameter $\rho>0$, the
+augmented Lagrangian is
+\begin{multline}
+    L_\rho(u,z,w) = \tfrac{1}{2}\|u-f\|_2^2 + \lambda\|z\|_1 \\
+    + \tfrac{\rho}{2}\|Du - z + w\|_2^2 - \tfrac{\rho}{2}\|w\|_2^2 .
+\end{multline}
+ADMM minimizes $L_\rho$ over $u$ and over $z$ in turn and then updates
+$w$. Each step has a closed form.
+
+\paragraph{$u$-step.} Setting $\nabla_u L_\rho = (u-f) + \rho D^T(Du - z + w)
+= 0$ gives the linear system
+\begin{equation}
+    (I+\rho D^{T}D)\,u^{k+1} = f+\rho D^{T}(z^{k}-w^{k}) .
+    \label{eq:ustep}
+\end{equation}
+With periodic boundaries $D$ is a circular convolution, so the 2-D
+discrete Fourier transform $\mathcal{F}$ diagonalizes $D^TD$ with
+eigenvalues
+\begin{equation*}
+    \mu_{kl} = \bigl(2-2\cos\tfrac{2\pi k}{n_1}\bigr)
+             + \bigl(2-2\cos\tfrac{2\pi l}{n_2}\bigr).
+\end{equation*}
+Equation~\eqref{eq:ustep} is therefore solved exactly in
+$O(N\log N)$ time by an element-wise division:
+$u^{k+1} = \mathcal{F}^{-1}\bigl[\mathcal{F}(\text{rhs}) / (1+\rho\mu)\bigr]$.
+
+\paragraph{$z$-step.} The problem separates into scalar problems
+$\min_z \lambda|z| + \tfrac{\rho}{2}(z-v)^2$ with $v = Du^{k+1}+w^k$,
+whose solution is soft-thresholding:
+\begin{equation}
+    z^{k+1} = \operatorname{sign}(v)\max\bigl(|v|-\lambda/\rho,\,0\bigr).
+\end{equation}
+Small differences, which are mostly noise, become exactly zero, while
+large differences (edges) are only shrunk by $\lambda/\rho$. This is why
+TV preserves edges.
+
+\paragraph{$w$-step.} The scaled dual variable accumulates the
+constraint violation:
+\begin{equation}
+    w^{k+1} = w^{k} + Du^{k+1} - z^{k+1}.
+\end{equation}
+
+\subsection{Stopping Criterion}
+Following \cite{boyd2011}, we monitor the primal residual
+$r^k = \|Du^k - z^k\|_2$ (violation of $Du=z$) and the dual residual
+$s^k = \rho\|D^T(z^k - z^{k-1})\|_2$ (violation of dual feasibility) and
+stop when $r^k \le \sqrt{2N}\,\varepsilon$ and $s^k \le \sqrt{N}\,\varepsilon$
+with $\varepsilon = 10^{-4}$, or after 300 iterations. We start from
+$z^0 = w^0 = 0$.
+
+\subsection{Assumptions, Advantages and Limitations}
+Both terms of the objective are closed, proper and convex, so ADMM
+converges for every $\rho>0$ \cite{boyd2011}: the residuals tend to zero
+and the objective tends to its optimal value. Since \eqref{eq:rof} is
+strongly convex, its minimizer is unique, and $\rho$ affects only the
+speed of convergence. The
+method is simple to implement, every step is in closed form, and one
+iteration costs two FFTs plus $O(N)$ element-wise operations. Its
+limitations are that $\rho$ and $\lambda$ must be chosen by the user,
+that convergence to high accuracy can be slow, that the FFT solver
+assumes periodic boundaries, and that anisotropic TV favors horizontal
+and vertical edges and, like every TV model, can produce staircase
+artefacts on smooth intensity ramps.
 
 % =====================================================================
 \section{Data and Implementation}
-% Member 2 -- phantom design, noise model and levels, seeds, library
-% functions, parameter settings (copy CONFIG), short code listing.
-\begin{lstlisting}[language=Python, caption=Key Python Code]
-# TODO: short excerpt of src/admm_tv.py (u-update via FFT)
+\label{sec:data}
+
+\subsection{Test Data}
+No external dataset is used. Because the ground truth must be known to
+compute PSNR and SSIM, we generate a synthetic $128\times128$
+piecewise-constant phantom (\texttt{src/data.py}), similar in spirit to
+the Shepp--Logan phantom. On the domain $[-1,1]^2$ it contains an outer
+elliptical ring (intensity 0.30), an inner ellipse (0.60), two discs
+(0.85 and 0.45) and a rectangle (1.0) on a zero background, i.e.\ six
+intensity levels with sharp edges. The background is zero along the
+image border, which keeps the periodic boundary of the FFT solver away
+from the objects.
+
+The noisy observations are $f = u_{\text{true}} + \eta$ with
+$\eta\sim\mathcal{N}(0,\sigma^2)$ i.i.d.\ and
+$\sigma\in\{0.05, 0.10, 0.20\}$, generated with NumPy's
+\texttt{default\_rng} and seed~0. We deliberately do \emph{not} clip
+$f$ to $[0,1]$: the data term $\tfrac12\|u-f\|_2^2$ is the negative
+log-likelihood of exactly this Gaussian model, and clipping would bias
+the noise.
+
+\subsection{Implementation}
+The application is written in Python~3.13 with NumPy, SciPy,
+scikit-image \cite{vanderwalt2014skimage} and Matplotlib, and is split
+into small modules:
+\begin{itemize}
+    \item \texttt{admm\_tv.py}: the ADMM-TV solver of
+          Section~\ref{sec:method}, written from scratch;
+    \item \texttt{data.py}: phantom and noise generation;
+    \item \texttt{baselines.py}: Gaussian filtering
+          (\texttt{scipy.ndimage.gaussian\_filter}) and
+          scikit-image's Chambolle TV solver as an independent reference;
+    \item \texttt{metrics.py}: PSNR and SSIM from scikit-image, both with
+          data range~1;
+    \item \texttt{plots.py}: all figures;
+    \item \texttt{run\_experiments.py}: runs E1--E3 and writes every
+          table and figure of this report.
+\end{itemize}
+Fifteen \texttt{pytest} contract tests check the interfaces and
+mathematical properties, e.g.\ the adjoint identity
+$\langle Du,p\rangle = \langle u, D^Tp\rangle$, that $\lambda=0$
+returns $f$, and that a very large $\lambda$ returns the constant image
+$\operatorname{mean}(f)$. All results are reproduced with
+\texttt{python run\_experiments.py} (about 10~s on a laptop).
+Listing~\ref{lst:ustep} shows the core of one ADMM iteration.
+
+\begin{lstlisting}[language=Python, basicstyle=\ttfamily\scriptsize, caption={Core of one ADMM iteration (\texttt{src/admm\_tv.py}).}, label=lst:ustep]
+denom = 1.0 + rho * _dtd_eigenvalues(f.shape)
+for _ in range(max_iter):
+    # u-step: exact FFT solve
+    rhs = f + rho * adjoint_diff(z - w)
+    u = np.real(np.fft.ifft2(
+            np.fft.fft2(rhs) / denom))
+    # z-step: soft-thresholding
+    Du = forward_diff(u)
+    z_old = z
+    z = soft_threshold(Du + w, lam / rho)
+    # w-step: scaled dual update
+    w = w + Du - z
 \end{lstlisting}
+
+\subsection{Experimental Setup}
+Table~\ref{tab:setup} lists all settings. The two methods with a free
+parameter are tuned by maximizing PSNR against the ground truth on the
+grids below: the Gaussian filter over $\sigma_g$ and ADMM-TV over
+$\lambda$. Both methods are therefore tuned in the same way, which keeps
+the comparison fair.
+
+\begin{table}[t]
+\centering
+\caption{Experimental settings (\texttt{CONFIG} in \texttt{run\_experiments.py}).}
+\label{tab:setup}
+\small
+\begin{tabular}{@{}lp{0.52\columnwidth}@{}}
+\hline
+Setting & Value \\
+\hline
+Image size & $128\times128$ \\
+Noise levels $\sigma$ & 0.05, 0.10, 0.20 (seed 0) \\
+$\lambda$ grid & 0.02, 0.04, 0.06, 0.08, 0.10, 0.15, 0.20, 0.30 \\
+Gaussian $\sigma_g$ grid & 0.3 to 3.0, step 0.1 \\
+ADMM $\rho$ & 2.0 (E3: 0.5, 2.0, 8.0) \\
+Tolerance $\varepsilon$ & $10^{-4}$ \\
+Max.\ iterations & 300 \\
+\hline
+\end{tabular}
+\end{table}
 
 % =====================================================================
 \section{Results and Discussion}
-% Member 4 -- E1 table (PSNR/SSIM), image grids, residual curves,
-% PSNR vs lambda, rho sensitivity.
+\label{sec:results}
 We evaluate ADMM-TV on the $128 \times 128$ synthetic piecewise-constant phantom
 under additive Gaussian noise at $\sigma \in \{0.05, 0.10, 0.20\}$ (seed $0$,
 default $\rho = 2.0$, $\text{max\_iter} = 300$, $\text{tol} = 10^{-4}$).
@@ -201,6 +382,7 @@ a large penalty ($\rho = 8.0$) slows dual residual decay ($157$ iterations).
 \centering
 \caption{Experiment E3: Sensitivity to $\rho$ at $\sigma=0.10$, $\lambda=0.10$ ($\text{tol}=10^{-4}$).}
 \label{tab:e3}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{cccccc}
 \hline
 $\rho$ & Iters & $r_{\text{end}}$ & $s_{\text{end}}$ & Obj. & PSNR \\
@@ -209,7 +391,7 @@ $\rho$ & Iters & $r_{\text{end}}$ & $s_{\text{end}}$ & Obj. & PSNR \\
 2.0 & \textbf{48} & $1.58\times 10^{-2}$ & $1.27\times 10^{-2}$ & 105.84 & 33.73 \\
 8.0 & 157 & $4.57\times 10^{-4}$ & $1.26\times 10^{-2}$ & 105.73 & 33.74 \\
 \hline
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \begin{figure*}[t]
@@ -219,26 +401,107 @@ $\rho$ & Iters & $r_{\text{end}}$ & $s_{\text{end}}$ & Obj. & PSNR \\
   \label{fig:rho_sens}
 \end{figure*}
 
-% Member 3 -- TODO: add comparison paragraph and limitations
-% (oracle tuning, periodic boundary, staircasing, synthetic data).
-% Required before final submission: 2--3 screenshots of program output.
+\subsection{Comparison and Reference Check}
+The Gaussian filter is a linear low-pass filter: it lowers the noise
+only by averaging across edges as well, so its best $\sigma_g$ grows
+with the noise level (0.7, 1.1, 2.0) and the image becomes increasingly
+blurred. ADMM-TV instead removes the oscillations inside flat regions and
+keeps the jumps, which matches the piecewise-constant structure of the
+phantom. The gap is largest for weak noise (+9.2~dB) and shrinks for
+strong noise (+3.4~dB), where TV must also flatten genuine small
+details. SSIM shows the same ranking and separates the methods even more
+clearly, since it is sensitive to edge structure.
+
+As an independent check of our solver, scikit-image's Chambolle TV
+algorithm \cite{chambolle2004}, with its weight tuned on a coarse grid,
+reaches 36.0, 31.5 and 27.0~dB for the three noise levels
+(see \nolinkurl{results/tables/e1_reference_chambolle.csv}). It is in the same
+quality range as our ADMM-TV results and well above the Gaussian filter.
+Its weight is on a different scale than our $\lambda$ and it uses
+isotropic TV, so the numbers are a sanity check rather than a head-to-head
+ranking.
+
+\subsection{Limitations}
+\begin{itemize}
+    \item \textbf{Oracle tuning:} $\lambda$ and $\sigma_g$ were chosen
+          with the ground truth, which is not available in practice; the
+          reported numbers are therefore optimistic for both methods.
+    \item \textbf{Synthetic data:} the phantom is exactly
+          piecewise constant, which is the ideal case for TV. Natural
+          images with textures and smooth gradients would show smaller
+          gains and visible staircasing.
+    \item \textbf{Single noise realization:} each noise level uses one
+          seed; we did not average over several noise realizations, so
+          the numbers carry some sampling variability.
+    \item \textbf{Model choices:} we use anisotropic TV with periodic
+          boundary conditions and a fixed $\rho$; isotropic TV, other
+          boundary conditions or adaptive $\rho$ were not studied.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+% Program output screenshots (required: 2--3). Take them on your own
+% computer and save them as report/figures/screenshot_run.png and
+% report/figures/screenshot_tests.png; they appear automatically.
+\IfFileExists{figures/screenshot_run.png}{%
+\subsection{Program Output}
+Figure~\ref{fig:shot_run} shows the console output of
+\texttt{python run\_experiments.py}, which reproduces all tables of this
+report in one run, and Figure~\ref{fig:shot_tests} shows the contract
+test suite passing.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{screenshot_run.png}
+  \caption{Console output of \texttt{run\_experiments.py}.}
+  \label{fig:shot_run}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{screenshot_tests.png}
+  \caption{All 15 contract tests passing (\texttt{pytest -v}).}
+  \label{fig:shot_tests}
+\end{figure}
+}{}
 
 % =====================================================================
 \section{Conclusion}
-% Member 5 -- key outcomes and future improvements (isotropic TV,
-% adaptive rho, real images, non-Gaussian noise, deblurring).
-Summarize key outcomes and suggest future improvements.
+\label{sec:conclusion}
+We implemented total-variation image denoising with ADMM and evaluated it
+on a synthetic phantom at three noise levels. Splitting the gradient
+into its own variable made every iteration cheap and exact: an FFT
+linear solve, a soft-thresholding and a dual update. ADMM-TV clearly
+outperformed a tuned Gaussian filter, by 3.4 to 9.2~dB in PSNR and with
+much higher SSIM, because it removes noise in flat regions without
+blurring edges. The experiments also confirmed the theory: $\lambda$
+controls the trade-off between residual noise and over-smoothing, and its
+best value grows with the noise level, while $\rho$ changes only how fast
+the solver converges, not the final image.
+
+Future work could choose $\lambda$ without the ground truth (e.g.\ with
+the discrepancy principle), use isotropic TV to remove the preference for horizontal and vertical
+edges, adapt
+$\rho$ during the iterations, test on natural images and other noise
+models, and extend the same splitting to deblurring, where the $u$-step
+remains an FFT solve.
 
 % =====================================================================
 \section*{Individual Contributions}
-% Each member writes 1--2 sentences about their own work.
 \begin{itemize}
-    \item \textbf{Bat\i{}n \"Ozba\c{s}:} team lead, repository set-up and reviews,
-          ADMM solver (\texttt{src/admm\_tv.py}), Methodology section.
-    \item \textbf{Name2:} data generation and experiment runner, Data and Implementation section.
-    \item \textbf{Name3:} baselines and metrics, presentation slides, comparison and limitations.
+    \item \textbf{Bat\i{}n \"Ozba\c{s}:} team lead; repository set-up,
+          interface contract and tests, pull-request reviews; ADMM solver
+          (\texttt{src/admm\_tv.py}); experiment runner
+          (\texttt{run\_experiments.py}); Methodology, Data and
+          Implementation, Comparison, Limitations, Conclusion and Abstract;
+          README; exam questions Q1, Q2, Q3 and Q5.
+    \item \textbf{Emre \"Ozdemir:} synthetic phantom and Gaussian noise
+          generator (\texttt{src/data.py}).
+    \item \textbf{Ahmet \.{I}pek:} Gaussian baseline with $\sigma_g$
+          tuning, Chambolle reference and PSNR/SSIM metrics
+          (\texttt{src/baselines.py}, \texttt{src/metrics.py}).
     \item \textbf{Yusuf Y\"ucel:} plotting module (\texttt{src/plots.py}), experiment figures and summary tables (\texttt{results/}), Results and Discussion section, and exam question Q4.
-    \item \textbf{Name5:} literature review, README, report editing, Introduction and Conclusion.
+    \item \textbf{Ali Se\c{c}im:} literature review, Introduction and
+          bibliography.
 \end{itemize}
 
 % =====================================================================
