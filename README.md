@@ -109,7 +109,7 @@ exam_questions.md    5 multiple-choice questions with answers
 
 | Member | Name | GitHub | Contribution |
 |---|---|---|---|
-| 1 | Batın Özbaş | ozbasbatin | Team lead, repository and tests, ADMM solver, experiment runner, report (Methodology, Data and Implementation, Comparison, Limitations, Conclusion, Abstract), README, exam questions Q1, Q2, Q3, Q5 |
+| 1 | Batın Özbaş | ozbasbatin | Team lead, repository and tests, ADMM solver, experiment runner, report (Methodology, Data and Implementation, Comparison, Limitations, Conclusion, Abstract), README |
 | 2 | Emre Özdemir | Emreozdem-r | Phantom and noise generation (`src/data.py`) |
 | 3 | Ahmet İpek | ahmetpc1 | Gaussian baseline, σ_g tuning, Chambolle reference, PSNR/SSIM (`src/baselines.py`, `src/metrics.py`) |
 | 4 | Yusuf Yücel | yusufyuucel | Plotting module, E1–E3 figures and tables, Results and Discussion, exam question Q4 |
