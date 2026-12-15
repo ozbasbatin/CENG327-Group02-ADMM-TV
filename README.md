@@ -62,8 +62,9 @@ Compile it from the `report/` folder:
 latexmk -pdf report.tex      # or: pdflatex, bibtex, pdflatex, pdflatex
 ```
 
-Program-output screenshots are picked up automatically if they are saved as
-`report/figures/screenshot_run.png` and `report/figures/screenshot_tests.png`.
+Screenshots are picked up automatically when they exist:
+`report/figures/screenshot_run.png` and `report/figures/screenshot_tests.png` (program
+output) and `report/figures/commit_history.png` (GitHub commit history).
 
 ## Data
 
@@ -123,6 +124,7 @@ exam_questions.md    5 multiple-choice questions with answers
   public APIs.
 - The ADMM solver is implemented directly from the equations in Boyd et al. (2011);
   no code was copied from external repositories.
-- All papers are listed in `report/references.bib`: Rudin, Osher & Fatemi (1992);
-  Boyd et al. (2011); Goldstein & Osher (2009); Chambolle (2004); Wang et al. (2004);
-  van der Walt et al. (2014).
+- All papers and software are listed in `report/references.bib`: Rudin, Osher & Fatemi
+  (1992); Boyd et al. (2011); Goldstein & Osher (2009); Chambolle (2004); Wang et al.
+  (2004); scikit-image (van der Walt et al., 2014); NumPy (Harris et al., 2020); SciPy
+  (Virtanen et al., 2020); Matplotlib (Hunter, 2007).
