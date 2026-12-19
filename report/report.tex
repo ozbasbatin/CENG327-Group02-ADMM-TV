@@ -81,6 +81,12 @@ preserve important edges. Because TV penalizes the $\ell_1$ norm
 of the image gradient, it favors piecewise-constant images with
 sharp edges instead of blurring them. Chambolle later proposed an
 efficient dual algorithm for TV minimization \cite{chambolle2004}.
+Although TV regularization is effective at preserving sharp
+edges, it also has limitations. In particular, it may produce
+a staircasing effect, where smooth intensity variations are
+represented as piecewise-constant regions. This limitation
+should be considered when applying TV-based methods to natural
+images with textures and gradual intensity changes.
 
 In this project, we use the Alternating Direction Method of
 Multipliers (ADMM) to solve a TV-based image restoration problem.
