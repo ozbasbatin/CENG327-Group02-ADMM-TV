@@ -101,7 +101,7 @@ src/
 run_experiments.py   experiment runner (E1–E3)
 tests/               pytest contract tests
 results/             generated tables and figures
-report/              LaTeX report, bibliography, figures
+report/              LaTeX report, bibliography, figures, literature notes
 presentation/        slides (Group_2_Presentation.pptx)
 exam_questions.md    5 multiple-choice questions with answers
 Group_2_Report.pdf   compiled report
@@ -116,7 +116,7 @@ Group_2_Commit_History.pdf   commit-history evidence
 | 2 | Emre Özdemir | Emreozdem-r | Phantom and noise generation (`src/data.py`) |
 | 3 | Ahmet İpek | ahmetpc1 | Gaussian baseline, σ_g tuning, Chambolle reference, PSNR/SSIM (`src/baselines.py`, `src/metrics.py`) |
 | 4 | Yusuf Yücel | yusufyuucel | Plotting module, E1–E3 figures and tables, Results and Discussion, exam question Q4 |
-| 5 | Ali Seçim | scmali028 | Literature review, Introduction, bibliography |
+| 5 | Ali Seçim | scmali028 | Literature review and notes (`report/literature_notes.md`), Introduction, bibliography |
 
 ## Libraries and sources
 
