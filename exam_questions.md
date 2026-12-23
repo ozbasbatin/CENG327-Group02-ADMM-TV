@@ -1,54 +1,54 @@
 # CENG327 – Group 02 – Exam Questions (ADMM for Image Restoration)
 
-Five multiple-choice questions about the project topic, each with the correct
-answer and a short explanation.
+Five multiple-choice questions about the project, simplified to match the course topics,
+each with the correct answer and a short explanation.
 
-## Q1 – The ADMM u-update
-**Question:** In ADMM for TV denoising with the splitting $z = Du$, the $u$-update solves $(I + \rho D^T D)\,u = f + \rho D^T(z - w)$. Which statement about this step is correct?
-- A) Because $D^T D$ is a dense matrix, an iterative inner solver such as conjugate gradients must be run at every ADMM iteration.
-- B) It is an element-wise soft-thresholding step with threshold $\lambda/\rho$.
-- C) With periodic boundary conditions, $D^T D$ is diagonalized by the 2-D discrete Fourier transform, so the system is solved exactly by an element-wise division in the Fourier domain.
-- D) The step does not depend on $\rho$; only the $z$-update uses $\rho$.
+## Q1 – NumPy arrays
+**Question:** In our project, a 128 x 128 grayscale image is stored as a NumPy array. What is the shape of this array, and how many pixels does it have?
+- A) (128,), 128 pixels
+- B) (128, 128, 3), 49,152 pixels
+- C) (128, 128), 16,384 pixels
+- D) (16384, 128), 2,097,152 pixels
 
 **Answer:** C
-**Explanation:** With periodic boundaries the difference operator is a circular convolution, so the DFT diagonalizes $D^T D$ with eigenvalues $(2-2\cos\frac{2\pi k}{n_1}) + (2-2\cos\frac{2\pi l}{n_2})$. The $u$-update is then $u = \mathcal{F}^{-1}[\mathcal{F}(\text{rhs}) / (1 + \rho\mu)]$, an exact solve in $O(N \log N)$ time. Soft-thresholding (B) is the $z$-update, and $\rho$ appears directly in the system (D is false).
+**Explanation:** A grayscale image is a 2D array with one value per pixel, so its shape is (128, 128) and it has 128 x 128 = 16,384 pixels. A color image would need a third axis for the color channels.
 
-## Q2 – Noise model and PSNR
-**Question:** A clean image with intensities in $[0, 1]$ is corrupted by additive i.i.d. Gaussian noise with standard deviation $\sigma = 0.10$ and is not clipped. Approximately what is the PSNR of the noisy image, using a data range of 1?
-- A) 20 dB
-- B) 10 dB
-- C) 40 dB
-- D) 0.1 dB
+## Q2 – Statistics in Python
+**Question:** We create the noisy image with: f = clean + sigma * np.random.default_rng(0).standard_normal(clean.shape). What kind of noise is added to the clean image?
+- A) Gaussian noise with mean 0 and standard deviation sigma
+- B) Salt-and-pepper noise (random black and white pixels)
+- C) Uniform noise between 0 and sigma
+- D) Noise that is added only to the edges of the image
 
 **Answer:** A
-**Explanation:** The mean squared error of additive zero-mean Gaussian noise is about $\sigma^2 = 0.01$, so $\text{PSNR} = 10 \log_{10}(1^2 / 0.01) = 20$ dB. This matches the measured value of 20.03 dB for our noisy phantom at $\sigma = 0.10$; halving $\sigma$ adds about 6 dB (26.05 dB at $\sigma = 0.05$).
+**Explanation:** standard_normal draws numbers from the normal distribution N(0, 1). Multiplying them by sigma gives Gaussian noise with mean 0 and standard deviation sigma, added to every pixel. The fixed seed (0) makes the noise the same in every run.
 
-## Q3 – Gaussian filtering vs. TV: edge preservation
-**Question:** In our experiments ADMM-TV keeps object boundaries sharp, while a PSNR-tuned Gaussian filter blurs them. What is the main reason?
-- A) The Gaussian filter is applied to a larger image domain than ADMM-TV.
-- B) TV denoising is a linear filter with a sharper kernel than the Gaussian filter.
-- C) The Gaussian filter cannot reduce noise inside flat regions.
-- D) The $\ell_1$ penalty on the image gradient sets small (noise-like) differences exactly to zero but only shrinks large differences (edges), whereas the Gaussian filter is a linear average that also averages across edges.
+## Q3 – Optimization, finding minima of functions
+**Question:** ADMM-TV finds the image u that minimizes 1/2 * ||u - f||^2 + lambda * TV(u), where f is the noisy image and TV(u) measures how much the image changes between neighboring pixels. What is the result when lambda = 0?
+- A) A constant image equal to the mean of f
+- B) An image of all zeros
+- C) The algorithm stops with an error
+- D) The noisy image f itself
 
 **Answer:** D
-**Explanation:** The $z$-update of ADMM is soft-thresholding: differences below $\lambda/\rho$ become zero, larger ones are reduced but kept, so jumps survive. TV denoising is non-linear (B is false), and the Gaussian filter does reduce noise in flat regions (C is false), but only by averaging over a neighborhood that includes the edges, which is why its best $\sigma_g$ grows with the noise level and blurs the boundaries.
+**Explanation:** With lambda = 0 only the term 1/2 * ||u - f||^2 is left, and its minimum is u = f, so no noise is removed. A very large lambda does the opposite and makes the image almost constant.
 
-## Q4 – Effect of the regularisation weight lambda
-**Question:** In the Total Variation (TV) image denoising problem $\min_u \frac{1}{2}\|u - f\|_2^2 + \lambda\|Du\|_1$, how does increasing the regularisation weight $\lambda \ge 0$ from very small to very large values affect the restored image $u$?
-- A) Larger $\lambda$ weakens the gradient penalty, causing $u$ to converge toward the noisy input $f$.
-- B) Very small $\lambda$ leaves most of the noise intact ($u \approx f$), whereas excessively large $\lambda$ over-smooths edges and reduces contrast until $u$ approaches a constant image equal to the mean of $f$.
-- C) Increasing $\lambda$ always increases PSNR monotonically because it removes noise without introducing distortion.
-- D) The weight $\lambda$ only changes the ADMM convergence speed and does not alter the optimal restored image $u^*$.
+## Q4 – Signal processing
+**Question:** In our results, the Gaussian filter (scipy.ndimage.gaussian_filter) reduced the noise but made the edges of the objects blurry. Why?
+- A) The Gaussian filter adds extra noise to the edges
+- B) It is a low-pass filter: it replaces each pixel by a weighted average of its neighbors, also across edges
+- C) The Gaussian filter only works on color images
+- D) It removes the low frequencies of the image and keeps the high frequencies
 
 **Answer:** B
-**Explanation:** The weight $\lambda$ governs the trade-off between data fidelity ($\frac{1}{2}\|u-f\|_2^2$) and piecewise-constant smoothness ($\|Du\|_1$): $\lambda \to 0$ recovers the noisy input $f$, while $\lambda \to \infty$ forces $Du = 0$ so $u$ collapses to the mean of $f$ (unlike $\rho$, which affects convergence speed without changing the minimizer).
+**Explanation:** A Gaussian filter is a smoothing (low-pass) filter. Averaging neighboring pixels removes noise, but at an edge it also mixes dark and bright pixels, so the sharp jump becomes a smooth ramp. TV denoising keeps edges because it does not average across large jumps.
 
-## Q5 – Total-variation regularisation (ROF model)
-**Question:** In the Rudin–Osher–Fatemi model $\min_u \frac{1}{2}\|u - f\|_2^2 + \lambda\,\mathrm{TV}(u)$ with $\mathrm{TV}(u) = \|Du\|_1$, which images have zero total variation, and what kind of solution does the model therefore favor?
-- A) Only the noisy image $f$; the model favors keeping the noise.
-- B) Images with smooth linear intensity ramps; the model favors smooth gradients.
-- C) Constant images; because TV is the $\ell_1$ norm of the gradient, the model favors piecewise-constant images with sparse gradients and sharp edges.
-- D) Images whose pixel values sum to zero; the model favors zero-mean images.
+## Q5 – Fourier Transform and FFT
+**Question:** In one step of ADMM we solve a linear system for the whole image using np.fft.fft2 and np.fft.ifft2. Why is the FFT useful here?
+- A) It makes the image larger
+- B) It removes the noise from the image directly
+- C) In the frequency domain the system becomes a simple element-wise division, so it is solved exactly and fast (O(N log N))
+- D) It is only needed to plot the image
 
 **Answer:** C
-**Explanation:** $\|Du\|_1 = 0$ exactly when all differences are zero, i.e. for constant images. The $\ell_1$ norm promotes sparsity, so the minimizer has few non-zero gradients: flat regions separated by sharp jumps. A linear ramp has non-zero gradient everywhere (B is false), and on such ramps TV produces the well-known staircase effect.
+**Explanation:** The system contains differences between neighboring pixels, which is a convolution. The FFT turns a convolution into an element-wise multiplication, so solving the system becomes one division per frequency. Using the FFT and its inverse costs O(N log N) instead of solving a large linear system.
